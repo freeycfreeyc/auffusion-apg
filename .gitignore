@@ -1,0 +1,17 @@
+# environments
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# upstream code (cloned by setup, pinned commit in docs/DESKTOP_RUN.md)
+third_party/
+
+# large generated artifacts (results/ is committed instead)
+runs/
+latents/
+
+# third-party paper PDF (large, not ours)
+ELIMINATING_OVERSATURATION_AND_ARTIFACTS_OF_HIGH_GUIDANCE_SCALES_IN_DIFFUSION_MODELS.pdf
+
+.DS_Store

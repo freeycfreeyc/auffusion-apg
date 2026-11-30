@@ -1,0 +1,10 @@
+[
+  {"id": "sd1", "type": "single_discrete",   "text": "A dog barks repeatedly"},
+  {"id": "sd2", "type": "single_discrete",   "text": "A door slams shut several times"},
+  {"id": "sc1", "type": "single_continuous", "text": "Heavy rain falls steadily on a roof"},
+  {"id": "sc2", "type": "single_continuous", "text": "A vacuum cleaner runs continuously"},
+  {"id": "td1", "type": "two_discrete",      "text": "A dog barks and then a car horn honks"},
+  {"id": "td2", "type": "two_discrete",      "text": "Glass shatters followed by a door closing"},
+  {"id": "fb1", "type": "fg_bg",             "text": "Birds chirp while a stream flows in the background"},
+  {"id": "fb2", "type": "fg_bg",             "text": "Footsteps on gravel with wind blowing in the background"}
+]
