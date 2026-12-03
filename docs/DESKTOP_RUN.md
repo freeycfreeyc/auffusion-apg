@@ -1,4 +1,4 @@
-# 데스크탑(RTX 2080) 실행 안내 — 발표 전 빠른 예비 실험
+# GPU 실행 안내 — 빠른 예비 실험
 
 목표: 내일 발표에 넣을 **예비 관찰** 그림 3–4장과 듣기 샘플을 만든다. 주장이 아니라 "n = 8 프롬프트 예비 관찰"로 표시한다.
 
@@ -31,14 +31,13 @@ git -C third_party/Auffusion checkout f44233d1d0f6444653606b6189e090e999d79656
 conda create -n apg python=3.10 -y
 conda activate apg
 
-# torch는 CUDA 빌드로 먼저 설치 (RTX 2080 = Turing, cu118 사용)
+# torch는 CUDA 빌드로 먼저 설치 (CUDA 11.8 휠)
 pip install torch==2.0.1 torchvision==0.15.2 torchaudio==2.0.2 --index-url https://download.pytorch.org/whl/cu118
 pip install -r environment/requirements.txt
 
 # 확인
 python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 ```
-- 비공개 저장소라서 clone할 때 GitHub 로그인이 필요하다. `gh auth login`을 쓰거나, 비밀번호 대신 Personal Access Token을 입력한다.
 - Linux에서 `soundfile` 에러가 나면 `sudo apt-get install libsndfile1`을 실행한다.
 - 체크포인트(약 4–5 GB)는 처음 실행할 때 자동으로 받는다. 미리 받아 두려면 다음을 실행한다:
   `python -c "from huggingface_hub import snapshot_download; snapshot_download('auffusion/auffusion')"`

@@ -1,20 +1,88 @@
-# Auffusion × APG: Text-to-Audio 과포화 분석
+# Auffusion × APG: Oversaturation in Text-to-Audio Diffusion
 
-Auffusion(텍스트→오디오, SD 1.5 기반 mel 이미지 확산 모델)에서 CFG의 guidance scale w를 키울 때 생기는 과포화를 정의·측정하고, 학습 없이 Adaptive Projected Guidance(APG, Sadat et al., ICLR 2025)로 정렬–품질 trade-off를 완화할 수 있는지 검증한다.
+Why do text-to-audio outputs degrade when classifier-free guidance (CFG) is turned up, and can a training-free fix from image diffusion help?
+This repository studies **audio oversaturation** in [Auffusion](https://github.com/happylittlecat2333/Auffusion) and tests **Adaptive Projected Guidance** (APG; Sadat, Hilliges, and Weber, ICLR 2025) as a replacement for CFG.
 
-- 실행 매뉴얼: [`CLAUDE.md`](CLAUDE.md)
-- **데스크탑 실행 안내: [`docs/DESKTOP_RUN.md`](docs/DESKTOP_RUN.md)**
-- 코드로 확인한 사실: [`docs/FINDINGS.md`](docs/FINDINGS.md)
-- 예비 실험 전체 계획: [`docs/PILOT_PLAN.md`](docs/PILOT_PLAN.md)
-- 제안 발표 자료: `APG를 활용한 Text-to-Audio 과포화 분석 연구 제안.pdf`
+> **Status (Dec 2026):** guidance implementation and unit tests are complete; generation experiments are pending. No experimental results are reported here yet.
 
-## 구조
+## Motivation
+
+Our earlier study applied sparse cross-attention (PLADIS) to Auffusion. Its gap to dense attention shrank consistently as the CFG scale was lowered, which pointed to guidance strength as the key variable. In image diffusion, high CFG scales are known to cause oversaturation, and APG reduces it by removing the guidance component that only rescales the image.
+
+## Idea
+
+Write CFG in the denoised ($\hat{x}_0$) space, with $D(y)$ the text-conditioned estimate and $D(\varnothing)$ the unconditional one:
+
+$$
+\hat{D} = D(y) + (w-1)\,\Delta D, \qquad \Delta D = D(y) - D(\varnothing).
+$$
+
+Split the update into a part parallel to $D(y)$ and a part orthogonal to it:
+
+$$
+\Delta D^{\parallel} = c\,D(y), \quad c = \frac{\langle \Delta D, D(y)\rangle}{\langle D(y), D(y)\rangle}, \qquad \Delta D^{\perp} = \Delta D - \Delta D^{\parallel}.
+$$
+
+The parallel part only rescales the estimate, $D(y) + (w-1)\Delta D^{\parallel} = [\,1 + (w-1)c\,]\,D(y)$, which acts as a gain. APG keeps the orthogonal part and down-weights the parallel part ($\eta = 0$), optionally with norm rescaling and reverse momentum.
+
+**Audio hypothesis.** Auffusion normalizes log-mel spectrograms to a fixed range and clamps decoded values to $[0, 1]$ (see [`docs/FINDINGS.md`](docs/FINDINGS.md), F7). A gain above 1 should therefore act like an *expander*: it widens the dynamic range around a fixed mid-level and pushes values into clipping, the audio analogue of pixel saturation.
+
+## What is implemented
+
+| Component | Description |
+|---|---|
+| [`src/guidance.py`](src/guidance.py) | `guide_x0(mode=...)` with four modes: `cfg`, `apg`, `par_only`, `perp_only`. Projection in float64 per sample over (C, H, W); ε ↔ $\hat{x}_0$ conversion; momentum buffer and norm threshold as in the APG reference code |
+| [`src/pipeline_apg.py`](src/pipeline_apg.py) | Wrapper around the upstream Auffusion pipeline (upstream code is not modified): swaps the guidance step, reuses fixed initial latents, logs per-step guidance statistics, and saves the mel-spectrogram before clamping |
+| [`src/signal_metrics.py`](src/signal_metrics.py) | Signal-level metrics: peak and RMS level, crest factor, LUFS, dynamic range, noise floor, band energy, spectral centroid and flatness, and mel clip ratios (`clip_low_ratio`, `clip_high_ratio`) |
+| [`tests/`](tests/test_guidance.py) | Unit tests: APG with η = 1 equals CFG, orthogonality of the perpendicular update, parallel + perpendicular = CFG, ε ↔ $\hat{x}_0$ round-trip on the real noise schedule, norm threshold, momentum, batch independence |
+
+Per-step logs record $\lVert D(y)\rVert$, $\lVert \Delta D\rVert$, the cosine between them, the parallel ratio, and the effective gain $1 + (w-1)\,\eta\,c$, so the gain hypothesis can be checked directly during sampling.
+
+## Planned experiments
+
+1. **CFG sweep** ($w$ = 1, 3, 5, 7.5, 10, 15): does oversaturation appear, and what does it look like in audio (dynamic range, noise floor, clipping, band balance)?
+2. **CFG vs. APG** at matched $w$, plus `par_only` / `perp_only` ablations to separate the effect of each component.
+3. **Evaluation:** text–audio alignment (CLAP, AQAScore), Audiobox Aesthetics, and signal statistics measured against vocoder-resynthesized reference audio. Statistics use prompt-level bootstrap 95% CIs.
+
+## Quick start
+
+```bash
+git clone https://github.com/freeycfreeyc/auffusion-apg.git
+cd auffusion-apg
+
+# upstream Auffusion (read-only, pinned commit)
+git clone https://github.com/happylittlecat2333/Auffusion third_party/Auffusion
+git -C third_party/Auffusion checkout f44233d1d0f6444653606b6189e090e999d79656
+
+conda create -n apg python=3.10 -y && conda activate apg
+pip install torch==2.0.1 torchvision==0.15.2 torchaudio==2.0.2 --index-url https://download.pytorch.org/whl/cu118
+pip install -r environment/requirements.txt
+
+python -m pytest -q                         # unit tests
+python scripts/smoke_test.py --dtype fp32   # one sample + timing (CUDA GPU)
+python scripts/sanity_t7.py                 # end-to-end check: APG(η=1) == CFG
 ```
-src/guidance.py        CFG / APG / 성분 분리 가이던스 (D 공간, float64)
-src/pipeline_apg.py    Auffusion 래퍼 (업스트림 수정 없음), 스텝 로그, clamp 전 mel 저장
-src/signal_metrics.py  신호 통계 + mel clamp 비율
-scripts/               smoke_test, sanity_t7, run_quick, analyze_quick
-tests/                 T1–T6 단위 테스트
-prompts/quick.json     빠른 실행용 8개 프롬프트 (유형별 2개)
-results/               지표 CSV, 그림, 듣기 샘플 (커밋 대상)
+
+The full run procedure is in [`docs/DESKTOP_RUN.md`](docs/DESKTOP_RUN.md).
+
+Proposal slides (Korean, Dec 2026): [`docs/proposal_slides.pdf`](docs/proposal_slides.pdf)
+
+## Repository layout
+
 ```
+src/            guidance, pipeline wrapper, signal metrics
+scripts/        smoke test, end-to-end sanity check, quick run, analysis
+tests/          unit tests for the guidance math
+prompts/        prompt sets (quick run: 8 prompts, 2 per type)
+docs/           findings from reading the upstream code, run guide, pilot plan, proposal slides (Korean)
+CLAUDE.md       full experiment protocol (Korean)
+```
+
+## References
+
+- S. Sadat, O. Hilliges, R. M. Weber. *Eliminating Oversaturation and Artifacts of High Guidance Scales in Diffusion Models.* ICLR 2025. [arXiv:2410.02416](https://arxiv.org/abs/2410.02416)
+- J. Xue et al. *Auffusion: Leveraging the Power of Diffusion and Large Language Models for Text-to-Audio Generation.* 2024. [arXiv:2401.01044](https://arxiv.org/abs/2401.01044)
+
+## Author
+
+Wonseok Kim, GDG on Campus Chonnam National University, AI Team “Adaptive Diffusion”

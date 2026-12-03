@@ -15,3 +15,10 @@ latents/
 ELIMINATING_OVERSATURATION_AND_ARTIFACTS_OF_HIGH_GUIDANCE_SCALES_IN_DIFFUSION_MODELS.pdf
 
 .DS_Store
+
+# personal / third-party documents kept next to the repo (never publish)
+CV*.pdf
+CV*.docx
+석사학위논문_*.pptx
+docs/slides/
+APG를 활용한 Text-to-Audio 과포화 분석 연구 제안.pdf
