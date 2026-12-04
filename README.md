@@ -5,9 +5,16 @@ This repository studies **audio oversaturation** in [Auffusion](https://github.c
 
 > **Status (Dec 2026):** guidance implementation and unit tests are complete; generation experiments are pending. No experimental results are reported here yet.
 
+| | |
+|---|---|
+| **Question** | Does high CFG oversaturate audio the way it oversaturates images, and does APG fix it? |
+| **Hypothesis** | From audio engineering: the CFG component parallel to the prediction is a pure gain that acts like an *expander*, pushing mel values past the fixed range into clipping |
+| **Team** | GDG on Campus Chonnam National University, AI team "Adaptive Diffusion" |
+| **Role** | Wonseok Kim: research lead (study design, implementation, evaluation design); first-author paper in preparation |
+
 ## Motivation
 
-Our earlier study applied sparse cross-attention (PLADIS) to Auffusion. Its gap to dense attention shrank consistently as the CFG scale was lowered, which pointed to guidance strength as the key variable. In image diffusion, high CFG scales are known to cause oversaturation, and APG reduces it by removing the guidance component that only rescales the image.
+Our earlier study applied sparse cross-attention (PLADIS) to Auffusion [1]. Its gap to dense attention shrank consistently as the CFG scale was lowered: with CFG off, only 10–24% of the gap at CFG 7.5 remained across CLAP, AQAScore and Audiobox PQ. This pointed to guidance strength as the key variable. In image diffusion, high CFG scales are known to cause oversaturation, and APG reduces it by removing the guidance component that only rescales the image.
 
 ## Idea
 
@@ -28,6 +35,19 @@ The parallel part only rescales the estimate, $D(y) + (w-1)\Delta D^{\parallel} 
 **Audio hypothesis.** Auffusion normalizes log-mel spectrograms to a fixed range and clamps decoded values to $[0, 1]$ (see [`docs/FINDINGS.md`](docs/FINDINGS.md), F7). A gain above 1 should therefore act like an *expander*: it widens the dynamic range around a fixed mid-level and pushes values into clipping, the audio analogue of pixel saturation.
 
 ## What is implemented
+
+```mermaid
+flowchart LR
+    P["Text prompt"] --> U["U-Net<br/>ε(z_t, y), ε(z_t, ∅)"]
+    U --> X["ε → x̂₀<br/>D(y), D(∅)  (float64)"]
+    X --> G["Guidance step<br/>cfg · apg · par_only · perp_only"]
+    G --> S["x̂₀ → ε<br/>scheduler step"]
+    S -->|next step| U
+    S --> V["VAE decoder<br/>latent → mel"]
+    V --> H["HiFi-GAN vocoder<br/>mel → waveform"]
+```
+
+The guidance step is the only part that changes between conditions. Everything else is the upstream Auffusion pipeline, wrapped rather than modified.
 
 | Component | Description |
 |---|---|
@@ -80,9 +100,11 @@ CLAUDE.md       full experiment protocol (Korean)
 
 ## References
 
-- S. Sadat, O. Hilliges, R. M. Weber. *Eliminating Oversaturation and Artifacts of High Guidance Scales in Diffusion Models.* ICLR 2025. [arXiv:2410.02416](https://arxiv.org/abs/2410.02416)
-- J. Xue et al. *Auffusion: Leveraging the Power of Diffusion and Large Language Models for Text-to-Audio Generation.* 2024. [arXiv:2401.01044](https://arxiv.org/abs/2401.01044)
+1. K.J. Park, W.S. Kim, H.R. Lim, J.S. Han, H.H. Kim. *Analysis of Text-to-Audio Generation Performance of Sparse Cross-Attention by Guidance Strength.* Proc. KDCS Fall Conference, 2026 (poster, in Korean).
+
+2. S. Sadat, O. Hilliges, R. M. Weber. *Eliminating Oversaturation and Artifacts of High Guidance Scales in Diffusion Models.* ICLR 2025. [arXiv:2410.02416](https://arxiv.org/abs/2410.02416)
+3. J. Xue et al. *Auffusion: Leveraging the Power of Diffusion and Large Language Models for Text-to-Audio Generation.* 2024. [arXiv:2401.01044](https://arxiv.org/abs/2401.01044)
 
 ## Author
 
-Wonseok Kim, GDG on Campus Chonnam National University, AI Team “Adaptive Diffusion”
+[Wonseok Kim](https://github.com/freeycfreeyc) (research lead), GDG on Campus Chonnam National University, AI team "Adaptive Diffusion"
