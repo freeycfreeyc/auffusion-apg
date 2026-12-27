@@ -3,7 +3,7 @@
 Why do text-to-audio outputs degrade when classifier-free guidance (CFG) is turned up, and can a training-free fix from image diffusion help?
 This repository studies **audio oversaturation** in [Auffusion](https://github.com/happylittlecat2333/Auffusion) and tests **Adaptive Projected Guidance** (APG; Sadat, Hilliges, and Weber, ICLR 2025) as a replacement for CFG.
 
-> **Status (Dec 2026):** guidance implementation and unit tests are complete; generation experiments are pending. No experimental results are reported here yet.
+> **Status (Dec 2026):** guidance implementation and unit tests are complete. A small preliminary run (8 prompts × 2 seeds) is reported below; audio quality, text alignment and listening tests have not been evaluated yet.
 
 | | |
 |---|---|
@@ -58,9 +58,33 @@ The guidance step is the only part that changes between conditions. Everything e
 
 Per-step logs record $\lVert D(y)\rVert$, $\lVert \Delta D\rVert$, the cosine between them, the parallel ratio, and the effective gain $1 + (w-1)\,\eta\,c$, so the gain hypothesis can be checked directly during sampling.
 
+## Preliminary results
+
+8 prompts × 2 seeds per condition, the same initial latents across conditions, 100 steps, fp16. Mel standard deviation is measured on the first 10 s of the decoded mel, clamped to $[0, 1]$ and converted to dB.
+
+| Condition | Mel std (dB) | LUFS |
+|---|---:|---:|
+| No CFG ($w$ = 1) | 14.2 | −23.9 |
+| CFG 3 | 15.5 | −21.5 |
+| CFG 5 | 16.3 | −19.4 |
+| CFG 7.5 | 17.8 | −17.6 |
+| CFG 10 | 18.4 | −16.4 |
+| CFG 15 | 19.9 | −15.0 |
+| Orthogonal part only, $w$ = 10 | 16.8 | −17.7 |
+| Orthogonal part only, $w$ = 15 | 17.0 | −15.3 |
+| Parallel part only, $w$ = 10 | 16.2 | −22.7 |
+
+- **Mel standard deviation grows with the CFG scale:** +3.6 dB from CFG 5 to CFG 15 (95% CI [2.4, 4.8]).
+- **Removing the parallel part reduces the growth:** −2.8 dB relative to CFG at $w$ = 15 (95% CI [−5.8, −0.5]). Loudness still rises, so the parallel part does not explain every change.
+- **Almost no clipping at the upper limit:** across all 144 clips, only one decoded mel value exceeded 1 in the first 10 s. That part of the hypothesis is not supported by this run.
+
+"Orthogonal part only" is APG with $\eta = 0$, without norm rescaling or momentum. CIs are prompt-level bootstrap intervals over 8 prompts. A wider or narrower mel distribution is not by itself a measure of audio quality.
+
+Per-clip values: [`results/quick_20261226_fp16/`](results/quick_20261226_fp16/)
+
 ## Planned experiments
 
-1. **CFG sweep** ($w$ = 1, 3, 5, 7.5, 10, 15): does oversaturation appear, and what does it look like in audio (dynamic range, noise floor, clipping, band balance)?
+1. **CFG sweep** ($w$ = 1, 3, 5, 7.5, 10, 15) on a larger prompt set: does oversaturation appear, and what does it look like in audio (dynamic range, noise floor, clipping, band balance)?
 2. **CFG vs. APG** at matched $w$, plus `par_only` / `perp_only` ablations to separate the effect of each component.
 3. **Evaluation:** text–audio alignment (CLAP, AQAScore), Audiobox Aesthetics, and signal statistics measured against vocoder-resynthesized reference audio. Statistics use prompt-level bootstrap 95% CIs.
 
@@ -94,6 +118,7 @@ src/            guidance, pipeline wrapper, signal metrics
 scripts/        smoke test, end-to-end sanity check, quick run, analysis
 tests/          unit tests for the guidance math
 prompts/        prompt sets (quick run: 8 prompts, 2 per type)
+results/        preliminary run: per-clip metrics and statistics
 docs/           findings from reading the upstream code, run guide, pilot plan, proposal slides (Korean)
 CLAUDE.md       full experiment protocol (Korean)
 ```
