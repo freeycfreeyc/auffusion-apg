@@ -48,6 +48,7 @@ def guide_x0(
     r: Optional[float] = None,
     beta: Optional[float] = None,
     buffer: Optional[MomentumBuffer] = None,
+    ref: Optional[torch.Tensor] = None,
     log: Optional[dict] = None,
 ) -> torch.Tensor:
     """Return guided D.
@@ -56,11 +57,14 @@ def guide_x0(
       "cfg"       : d_uncond + w * (d_cond - d_uncond)
       "apg"       : momentum -> norm threshold -> projection, update = perp + eta * par
       "par_only"  : update = parallel component only (no momentum / threshold)
+      "rescale"   : CFG, then match the std of D to d_cond (Lin et al., 2024), mixed with weight eta
       "perp_only" : update = orthogonal component only (no momentum / threshold)
+    ref: reference point m of the projection (broadcastable to D). The parallel direction is
+         d_cond - m instead of d_cond; None means the latent origin (the APG paper).
     log: if a dict is given, it is filled with per-sample lists of step statistics
          (CLAUDE.md section 7.6).
     """
-    if mode not in ("cfg", "apg", "par_only", "perp_only"):
+    if mode not in ("cfg", "apg", "par_only", "perp_only", "rescale"):
         raise ValueError(f"unknown mode: {mode}")
     out_dtype = d_cond.dtype
     dc = d_cond.double()
@@ -82,13 +86,19 @@ def guide_x0(
             clipped = (n.flatten() > r)
             diff = diff * scale
 
-    # projection onto d_cond (computed for every mode so it can be logged)
-    u = torch.nn.functional.normalize(dc, dim=DIMS)
+    # projection onto d_cond - ref (computed for every mode so it can be logged)
+    base = dc if ref is None else dc - ref.double()
+    u = torch.nn.functional.normalize(base, dim=DIMS)
     par = (diff * u).sum(dim=DIMS, keepdim=True) * u
     perp = diff - par
 
     if mode == "cfg":
         guided = du + w * diff_raw
+        eta_eff = 1.0
+    elif mode == "rescale":
+        g = du + w * diff_raw
+        k = dc.std(dim=DIMS, keepdim=True) / g.std(dim=DIMS, keepdim=True)
+        guided = g * (eta * k + 1.0 - eta)
         eta_eff = 1.0
     elif mode == "apg":
         guided = dc + (w - 1.0) * (perp + eta * par)
@@ -101,9 +111,9 @@ def guide_x0(
         eta_eff = 0.0
 
     if log is not None:
-        dot = (diff * dc).sum(dim=DIMS)
-        dc_sq = (dc * dc).sum(dim=DIMS)
-        norm_dc = dc_sq.sqrt()
+        dot = (diff * base).sum(dim=DIMS)
+        dc_sq = (base * base).sum(dim=DIMS)
+        norm_dc = dc_sq.sqrt()  # norm of d_cond - ref when ref is given
         norm_diff = diff.norm(p=2, dim=DIMS)
         c = dot / dc_sq
         log["norm_dc"] = norm_dc.tolist()

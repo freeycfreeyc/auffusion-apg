@@ -1,0 +1,290 @@
+[
+ {
+  "id": "A01",
+  "type": "single_discrete",
+  "text": "A dog barking loudly.",
+  "source": "study1"
+ },
+ {
+  "id": "A02",
+  "type": "single_discrete",
+  "text": "A glass bottle shattering on the floor.",
+  "source": "study1"
+ },
+ {
+  "id": "A03",
+  "type": "single_discrete",
+  "text": "A car horn honking loudly.",
+  "source": "study1"
+ },
+ {
+  "id": "A04",
+  "type": "single_discrete",
+  "text": "A telephone ringing.",
+  "source": "study1"
+ },
+ {
+  "id": "A05",
+  "type": "single_discrete",
+  "text": "A wooden door slamming shut.",
+  "source": "study1"
+ },
+ {
+  "id": "A06",
+  "type": "single_discrete",
+  "text": "A metal pan crashing onto the floor.",
+  "source": "study1"
+ },
+ {
+  "id": "B01",
+  "type": "single_continuous",
+  "text": "Steady rain falling on a roof.",
+  "source": "study1"
+ },
+ {
+  "id": "B02",
+  "type": "single_continuous",
+  "text": "Strong wind blowing through trees.",
+  "source": "study1"
+ },
+ {
+  "id": "B03",
+  "type": "single_continuous",
+  "text": "Ocean waves washing onto the shore.",
+  "source": "study1"
+ },
+ {
+  "id": "B04",
+  "type": "single_continuous",
+  "text": "A fire crackling steadily in a fireplace.",
+  "source": "study1"
+ },
+ {
+  "id": "B05",
+  "type": "single_continuous",
+  "text": "Water flowing continuously through a stream.",
+  "source": "study1"
+ },
+ {
+  "id": "B06",
+  "type": "single_continuous",
+  "text": "A crowd murmuring continuously in a large room.",
+  "source": "study1"
+ },
+ {
+  "id": "C01",
+  "type": "two_discrete",
+  "text": "A dog barking while a car horn honks nearby.",
+  "source": "study1"
+ },
+ {
+  "id": "C02",
+  "type": "two_discrete",
+  "text": "A telephone ringing while someone knocks on a door.",
+  "source": "study1"
+ },
+ {
+  "id": "C03",
+  "type": "two_discrete",
+  "text": "A man speaking while a bell rings nearby.",
+  "source": "study1"
+ },
+ {
+  "id": "C04",
+  "type": "two_discrete",
+  "text": "A glass bottle shattering while people clap their hands.",
+  "source": "study1"
+ },
+ {
+  "id": "C05",
+  "type": "two_discrete",
+  "text": "Footsteps on a wooden floor while a door repeatedly slams.",
+  "source": "study1"
+ },
+ {
+  "id": "C06",
+  "type": "two_discrete",
+  "text": "A baby crying while a telephone rings.",
+  "source": "study1"
+ },
+ {
+  "id": "D01",
+  "type": "fg_bg",
+  "text": "A dog barking while rain falls in the background.",
+  "source": "study1"
+ },
+ {
+  "id": "D02",
+  "type": "fg_bg",
+  "text": "A man speaking while traffic noise continues in the background.",
+  "source": "study1"
+ },
+ {
+  "id": "D03",
+  "type": "fg_bg",
+  "text": "A telephone ringing while a vacuum cleaner runs in the background.",
+  "source": "study1"
+ },
+ {
+  "id": "D04",
+  "type": "fg_bg",
+  "text": "A car horn honking while an engine idles in the background.",
+  "source": "study1"
+ },
+ {
+  "id": "D05",
+  "type": "fg_bg",
+  "text": "A baby crying while wind blows through trees in the background.",
+  "source": "study1"
+ },
+ {
+  "id": "D06",
+  "type": "fg_bg",
+  "text": "A door slamming while a crowd murmurs in the background.",
+  "source": "study1"
+ },
+ {
+  "id": "AC01",
+  "type": "audiocaps",
+  "text": "A vehicle motor running idle followed by a car horn honking then a group of men groaning",
+  "source": "audiocaps_test:104221"
+ },
+ {
+  "id": "AC02",
+  "type": "audiocaps",
+  "text": "A woman and a child speaking",
+  "source": "audiocaps_test:103856"
+ },
+ {
+  "id": "AC03",
+  "type": "audiocaps",
+  "text": "A large truck engine running idle as a man is talking and wind blows into a microphone",
+  "source": "audiocaps_test:104386"
+ },
+ {
+  "id": "AC04",
+  "type": "audiocaps",
+  "text": "Sheep bleat near and far",
+  "source": "audiocaps_test:106676"
+ },
+ {
+  "id": "AC05",
+  "type": "audiocaps",
+  "text": "A man speaking while crinkling paper followed by plastic creaking then a toilet flushing",
+  "source": "audiocaps_test:106805"
+ },
+ {
+  "id": "AC06",
+  "type": "audiocaps",
+  "text": "A running train and then a train whistle",
+  "source": "audiocaps_test:105798"
+ },
+ {
+  "id": "AC07",
+  "type": "audiocaps",
+  "text": "Some rowing sounds in water with light wind",
+  "source": "audiocaps_test:105372"
+ },
+ {
+  "id": "AC08",
+  "type": "audiocaps",
+  "text": "A sink faucet turning on then off as water pours then drains down a pipe",
+  "source": "audiocaps_test:102994"
+ },
+ {
+  "id": "AC09",
+  "type": "audiocaps",
+  "text": "A child talking then laughing with a man as an animal gurgles followed by a man talking",
+  "source": "audiocaps_test:103830"
+ },
+ {
+  "id": "AC10",
+  "type": "audiocaps",
+  "text": "Frogs croaking together with a man speaking followed by rustling",
+  "source": "audiocaps_test:106727"
+ },
+ {
+  "id": "AC11",
+  "type": "audiocaps",
+  "text": "A loud burping followed by a laughing from young girls",
+  "source": "audiocaps_test:104510"
+ },
+ {
+  "id": "AC12",
+  "type": "audiocaps",
+  "text": "A man talking as water splashes",
+  "source": "audiocaps_test:106669"
+ },
+ {
+  "id": "AC13",
+  "type": "audiocaps",
+  "text": "Brief speech followed by loud applause and cheering",
+  "source": "audiocaps_test:106929"
+ },
+ {
+  "id": "AC14",
+  "type": "audiocaps",
+  "text": "A loud burst and a metallic ring followed by men speaking and laughing",
+  "source": "audiocaps_test:106709"
+ },
+ {
+  "id": "AC15",
+  "type": "audiocaps",
+  "text": "Male speech and then a burp",
+  "source": "audiocaps_test:106055"
+ },
+ {
+  "id": "AC16",
+  "type": "audiocaps",
+  "text": "The clinking of glasses with some rustling",
+  "source": "audiocaps_test:103855"
+ },
+ {
+  "id": "AC17",
+  "type": "audiocaps",
+  "text": "Male and female speech and then water running",
+  "source": "audiocaps_test:106577"
+ },
+ {
+  "id": "AC18",
+  "type": "audiocaps",
+  "text": "A motorbike engine running while a series of vehicle horns sound and a car alarm goes off in the background",
+  "source": "audiocaps_test:106719"
+ },
+ {
+  "id": "AC19",
+  "type": "audiocaps",
+  "text": "An infant crying followed by a man laughing",
+  "source": "audiocaps_test:104275"
+ },
+ {
+  "id": "AC20",
+  "type": "audiocaps",
+  "text": "Church bells tolling followed by a smaller bell ringing",
+  "source": "audiocaps_test:105195"
+ },
+ {
+  "id": "AC21",
+  "type": "audiocaps",
+  "text": "A power tool drill operating continuously",
+  "source": "audiocaps_test:107131"
+ },
+ {
+  "id": "AC22",
+  "type": "audiocaps",
+  "text": "A man speaking as a stream of water splashes and flows while music faintly plays in the distance",
+  "source": "audiocaps_test:103937"
+ },
+ {
+  "id": "AC23",
+  "type": "audiocaps",
+  "text": "A baby cries as a woman speaks with other speech background noise",
+  "source": "audiocaps_test:102944"
+ },
+ {
+  "id": "AC24",
+  "type": "audiocaps",
+  "text": "A man talking and metal clanking as food and oil sizzle",
+  "source": "audiocaps_test:106334"
+ }
+]

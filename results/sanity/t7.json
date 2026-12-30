@@ -1,0 +1,23 @@
+{
+  "time": "2026-12-26 22:48:58",
+  "env": {
+    "python": "3.10.6",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "torch": "2.0.1+cu118",
+    "cuda": "11.8",
+    "diffusers": "0.18.2",
+    "transformers": "4.30.2",
+    "numpy": "1.23.5",
+    "repo_git": "295a4261f31288a4ed07d1a27d66ee181256659f",
+    "upstream_git": "f44233d1d0f6444653606b6189e090e999d79656",
+    "gpu": "NVIDIA GeForce RTX 2080",
+    "gpu_mem_total_gb": 8.0
+  },
+  "steps": 100,
+  "w": 7.5,
+  "max_abs_upstream_vs_cfg": 1.1444091796875e-05,
+  "max_abs_upstream_vs_apg_eta1": 1.7289072275161743e-05,
+  "latent_abs_max": 8.250981330871582,
+  "tol": 0.0001,
+  "passed": true
+}

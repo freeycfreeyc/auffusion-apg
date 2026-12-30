@@ -43,6 +43,38 @@ class Cond:
     eta: float = 0.0
     r: Optional[float] = None
     beta: Optional[float] = None
+    eta_seg: Optional[tuple] = None  # eta for calls 0-24, 25-74, 75-end
+    ref: Optional[str] = None        # silence | mean | smean (None = latent origin)
+    wsched: Optional[str] = None     # lin | mid | win
+    win: Optional[tuple] = None      # (a, b): guidance only for calls in [a*n, b*n), 1 outside
+
+
+SEG = (25, 75)  # first call of the middle and late segments (101 PNDM calls)
+
+
+def w_at(cond, i: int, n: int) -> float:
+    """lin: 1 -> 2w-1, mean over calls = w. mid: w inside the middle half, 1 outside."""
+    if cond.wsched == "lin":
+        return 1.0 + (cond.w - 1.0) * 2.0 * i / (n - 1)
+    if cond.wsched == "mid":
+        return cond.w if n * 0.25 <= i < n * 0.75 else 1.0
+    if cond.wsched == "win":
+        return cond.w if n * cond.win[0] <= i < n * cond.win[1] else 1.0
+    return cond.w
+
+
+def eta_at(cond, i: int) -> float:
+    if cond.eta_seg is None:
+        return cond.eta
+    return cond.eta_seg[0 if i < SEG[0] else 1 if i < SEG[1] else 2]
+
+
+def load_ref(name, d_cond):
+    if name is None:
+        return None
+    if name == "smean":  # per-channel mean of the current prediction
+        return d_cond.mean(dim=(-1, -2), keepdim=True)
+    return torch.load(ROOT / "data" / "reference" / f"ref_{name}.pt").to(d_cond.device)
 
 
 def parse_cond(cond_id: str) -> Cond:
@@ -52,6 +84,21 @@ def parse_cond(cond_id: str) -> Cond:
     m = re.fullmatch(r"(cfg|perp_only|par_only)_w([0-9.]+)", cond_id)
     if m:
         return Cond(cond_id, m.group(1), float(m.group(2)))
+    m = re.fullmatch(r"eta3_w([0-9.]+)_([0-9.]+)-([0-9.]+)-([0-9.]+)", cond_id)
+    if m:
+        return Cond(cond_id, "apg", float(m.group(1)), eta_seg=tuple(float(m.group(k)) for k in (2, 3, 4)))
+    m = re.fullmatch(r"ref_(silence|mean|smean)_(perp_only|par_only)_w([0-9.]+)", cond_id)
+    if m:
+        return Cond(cond_id, m.group(2), float(m.group(3)), ref=m.group(1))
+    m = re.fullmatch(r"(lin|mid)_(cfg|perp_only)_w([0-9.]+)", cond_id)
+    if m:
+        return Cond(cond_id, m.group(2), float(m.group(3)), wsched=m.group(1))
+    m = re.fullmatch(r"win([0-9.]+)-([0-9.]+)_cfg_w([0-9.]+)", cond_id)
+    if m:
+        return Cond(cond_id, "cfg", float(m.group(3)), wsched="win", win=(float(m.group(1)), float(m.group(2))))
+    m = re.fullmatch(r"resc([0-9.]+)_w([0-9.]+)", cond_id)
+    if m:
+        return Cond(cond_id, "rescale", float(m.group(2)), eta=float(m.group(1)))
     m = re.fullmatch(r"apg_w([0-9.]+)_eta([0-9.]+)(?:_r([0-9.]+))?(?:_b(-?[0-9.]+))?", cond_id)
     if m:
         return Cond(
@@ -128,11 +175,12 @@ def generate(pipe, prompt: str, latent_init: torch.Tensor, cond: Cond,
             d_u = eps_to_x0(z, eps_u, ac, t)
             d_c = eps_to_x0(z, eps_c, ac, t)
             log = {} if log_steps else None
-            d_g = guide_x0(d_c, d_u, cond.w, mode=cond.mode, eta=cond.eta, r=cond.r,
-                           beta=cond.beta, buffer=buffer, log=log)
+            w_i = w_at(cond, i, len(sched.timesteps))
+            d_g = guide_x0(d_c, d_u, w_i, mode=cond.mode, eta=eta_at(cond, i), r=cond.r,
+                           beta=cond.beta, buffer=buffer, ref=load_ref(cond.ref, d_c), log=log)
             eps_g = x0_to_eps(z, d_g, ac, t).to(torch.float32)
             if log_steps:
-                row = {"call_idx": i, "t": int(t)}
+                row = {"call_idx": i, "t": int(t), "w": w_i, "norm_d_cond": float(d_c.double().norm())}
                 row.update({k: v[0] for k, v in log.items()})
                 steps.append(row)
         else:
