@@ -1,7 +1,7 @@
 """Paired comparisons across runs that share prompts and seeds.
 
 Usage: python scripts/compare.py <out_name> <run,run,...> <a:b> [<a:b> ...] [--metrics m,m] [--primary k]
-Holm correction covers the first k comparisons x 4 primary metrics. Writes results/<out_name>/stats.csv
+Holm correction covers the first k comparisons x the primary metrics. Writes results/<out_name>/stats.csv
 """
 import argparse, sys
 from pathlib import Path
@@ -31,16 +31,22 @@ def holm(p):
 def load(runs):
     d = pd.concat([pd.read_csv(ROOT / "results" / r / "clip_metrics.csv") for r in runs])
     assert not d.duplicated(["prompt_id", "seed", "cond"]).any(), "condition present in two runs"
+    for k in PRIMARY + EXTRA:
+        d[k] = d[k] if k in d else np.nan  # ACE-Step runs have no saved mel
+    assert (d.groupby(["cond", "prompt_id"]).seed.nunique() == d.seed.nunique()).all(), "seeds missing"
     return d.groupby(["cond", "prompt_id"])[PRIMARY + EXTRA].mean()
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("out"); ap.add_argument("runs"); ap.add_argument("comps", nargs="+"); ap.add_argument("--primary", type=int, default=0)
-    a = ap.parse_args(); m = load(a.runs.split(",")); rng = np.random.default_rng(0); o = []
+    ap.add_argument("--metrics", default=",".join(PRIMARY), help="primary metrics (Holm covers these)")
+    a = ap.parse_args(); ALL = PRIMARY + EXTRA; PRIMARY = a.metrics.split(","); EXTRA = [k for k in ALL if k not in PRIMARY]; m = load(a.runs.split(",")); rng = np.random.default_rng(0); o = []
     for i, c in enumerate(a.comps):
         x, y = c.split(":"); D = m.loc[x] - m.loc[y]; assert D[PRIMARY].notna().all().all(), f"prompts differ: {c}"
         for k in PRIMARY + EXTRA:
+            if D[k].isna().all():
+                continue
             o.append(dict(a=x, b=y, metric=k, primary=i < a.primary and k in PRIMARY, **stat(D[k].values, rng)))
     t = pd.DataFrame(o)
     if a.primary:
